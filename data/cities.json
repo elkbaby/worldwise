@@ -1,0 +1,40 @@
+{
+  "cities": [
+    {
+      "cityName": "Berlin",
+      "country": "Germany",
+      "emoji": "🇩🇪",
+      "date": "2027-02-12T09:24:11.863Z",
+      "notes": "Amazing 😃",
+      "position": {
+        "lat": 52.53586782505711,
+        "lng": 13.376933665713324
+      },
+      "id": 98443197
+    },
+    {
+      "cityName": "Les Valls de Valira",
+      "country": "Spain",
+      "emoji": "🇪🇸",
+      "date": "2026-03-12T02:59:31.475Z",
+      "notes": "ok",
+      "position": {
+        "lat": "42.49007935043047",
+        "lng": "1.40625"
+      },
+      "id": 98443198
+    },
+    {
+      "cityName": "Mondejar",
+      "country": "Spain",
+      "emoji": "🇪🇸",
+      "date": "2026-02-10T03:06:15.000Z",
+      "notes": "22",
+      "position": {
+        "lat": "40.31571842996003",
+        "lng": "-3.100856210054661"
+      },
+      "id": 98443199
+    }
+  ]
+}
