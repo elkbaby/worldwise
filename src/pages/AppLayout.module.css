@@ -5,3 +5,11 @@
   display: flex;
   position: relative;
 }
+
+@media (max-width: 900px) {
+  .app {
+    height: 100dvh;
+    padding: 0;
+    flex-direction: column-reverse;
+  }
+}

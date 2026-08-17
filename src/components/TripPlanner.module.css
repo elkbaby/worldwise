@@ -1,0 +1,156 @@
+.planner {
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.4rem;
+}
+
+.title {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.title a {
+  color: var(--color-brand--1);
+  font-size: 1.2rem;
+  text-decoration: none;
+}
+
+.title h2 {
+  margin-top: 0.4rem;
+  font-size: 2rem;
+}
+
+.title p {
+  color: var(--color-light--1);
+  font-size: 1.2rem;
+}
+
+.status {
+  align-self: center;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  background: var(--color-dark--2);
+  color: var(--color-brand--2);
+  font-size: 1.1rem;
+  text-transform: uppercase;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+  margin: 1.4rem 0;
+}
+
+.stats span {
+  display: grid;
+  padding: 0.8rem 0.4rem;
+  border-radius: 5px;
+  background: var(--color-dark--2);
+  text-align: center;
+  color: var(--color-light--1);
+  font-size: 1rem;
+}
+
+.stats strong {
+  color: var(--color-light--2);
+  font-size: 1.5rem;
+}
+
+.unassigned {
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border: 1px dashed var(--color-brand--1);
+  border-radius: 7px;
+}
+
+.unassigned h3 {
+  font-size: 1.3rem;
+}
+
+.unassigned p {
+  color: var(--color-light--1);
+  font-size: 1.1rem;
+}
+
+.unassigned div {
+  display: flex;
+  gap: 0.6rem;
+  overflow-x: auto;
+  padding-top: 0.8rem;
+}
+
+.unassigned button {
+  flex: none;
+  padding: 0.6rem 0.8rem;
+  border: 0;
+  border-radius: 5px;
+  background: var(--color-dark--2);
+  color: inherit;
+  cursor: grab;
+}
+
+.timeline {
+  display: grid;
+  gap: 1rem;
+}
+
+.day {
+  min-height: 8rem;
+  padding: 1rem;
+  border-radius: 7px;
+  background: var(--color-dark--0);
+}
+
+.day header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.8rem;
+  font-size: 1.2rem;
+}
+
+.day time {
+  color: var(--color-light--1);
+}
+
+.dropHint {
+  padding: 1.4rem;
+  border: 1px dashed var(--color-dark--2);
+  border-radius: 5px;
+  color: var(--color-light--1);
+  text-align: center;
+  font-size: 1.1rem;
+}
+
+.stop {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  padding: 0.9rem;
+  margin-top: 0.6rem;
+  border: 0;
+  border-left: 4px solid var(--color-brand--2);
+  border-radius: 5px;
+  background: var(--color-dark--2);
+  color: inherit;
+  text-align: left;
+  cursor: grab;
+}
+
+.stop > span:nth-child(3) {
+  display: grid;
+}
+
+.stop small,
+.stop em {
+  color: var(--color-light--1);
+  font-size: 1rem;
+}
+
+.handle {
+  color: var(--color-light--1);
+}

@@ -1,14 +1,10 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
-import { CitiesProvider } from "./contexts/CitiesContext";
+import { TravelProvider } from "./contexts/TravelContext";
 import { AuthProvider } from "./contexts/FakeAuthContext";
 import ProtectedRoute from "./pages/ProtectedRoute";
 
-import CityList from "./components/CityList";
-import CountryList from "./components/CountryList";
-import City from "./components/City";
-import Form from "./components/Form";
 import SpinnerFullPage from "./components/SpinnerFullPage";
 
 // import Product from "./pages/Product";
@@ -24,6 +20,13 @@ const Pricing = lazy(() => import("./pages/Pricing"));
 const Login = lazy(() => import("./pages/Login"));
 const AppLayout = lazy(() => import("./pages/AppLayout"));
 const PageNotFound = lazy(() => import("./pages/PageNotFound"));
+const CityList = lazy(() => import("./components/CityList"));
+const CountryList = lazy(() => import("./components/CountryList"));
+const City = lazy(() => import("./components/City"));
+const Form = lazy(() => import("./components/Form"));
+const TripList = lazy(() => import("./components/TripList"));
+const TripPlanner = lazy(() => import("./components/TripPlanner"));
+const SyncStatus = lazy(() => import("./components/SyncStatus"));
 
 // dist/assets/index-59fcab9b.css   30.56 kB │ gzip:   5.14 kB
 // dist/assets/index-f7c12d89.js   572.44 kB │ gzip: 151.29 kB
@@ -31,7 +34,7 @@ const PageNotFound = lazy(() => import("./pages/PageNotFound"));
 function App() {
   return (
     <AuthProvider>
-      <CitiesProvider>
+      <TravelProvider>
         <BrowserRouter>
           <Suspense fallback={<SpinnerFullPage />}>
             <Routes>
@@ -47,17 +50,22 @@ function App() {
                   </ProtectedRoute>
                 }
               >
-                <Route index element={<Navigate replace to="cities" />} />
-                <Route path="cities" element={<CityList />} />
+                <Route index element={<Navigate replace to="records" />} />
+                <Route path="records" element={<CityList />} />
+                <Route path="records/:id" element={<City />} />
+                <Route path="cities" element={<Navigate replace to="/app/records" />} />
                 <Route path="cities/:id" element={<City />} />
                 <Route path="countries" element={<CountryList />} />
+                <Route path="trips" element={<TripList />} />
+                <Route path="trips/:tripId" element={<TripPlanner />} />
+                <Route path="sync" element={<SyncStatus />} />
                 <Route path="form" element={<Form />} />
               </Route>
               <Route path="*" element={<PageNotFound />} />
             </Routes>
           </Suspense>
         </BrowserRouter>
-      </CitiesProvider>
+      </TravelProvider>
     </AuthProvider>
   );
 }

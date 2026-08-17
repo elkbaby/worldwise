@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
 import AppNav from "./AppNav";
 import Logo from "./Logo";
 import styles from "./Sidebar.module.css";
+import Spinner from "./Spinner";
 
 function Sidebar() {
   return (
@@ -9,7 +11,9 @@ function Sidebar() {
       <Logo />
       <AppNav />
 
-      <Outlet />
+      <Suspense fallback={<Spinner />}>
+        <Outlet />
+      </Suspense>
 
       <footer className={styles.footer}>
         <p className={styles.copyright}>

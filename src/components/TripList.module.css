@@ -1,0 +1,76 @@
+.wrapper {
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.4rem;
+}
+
+.header h2 {
+  font-size: 2rem;
+}
+
+.header button,
+.form button {
+  border: 0;
+  border-radius: 5px;
+  padding: 0.7rem 1rem;
+  background: var(--color-brand--2);
+  color: var(--color-dark--1);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+  padding: 1.4rem;
+  margin-bottom: 1.4rem;
+  border-radius: 7px;
+  background: var(--color-dark--2);
+}
+
+.form > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.form label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 1.2rem;
+}
+
+.list {
+  display: grid;
+  gap: 1rem;
+  list-style: none;
+}
+
+.list a {
+  display: grid;
+  gap: 0.4rem;
+  padding: 1.4rem;
+  border-left: 5px solid var(--color-brand--2);
+  border-radius: 7px;
+  background: var(--color-dark--2);
+  color: inherit;
+  text-decoration: none;
+}
+
+.list strong {
+  font-size: 1.7rem;
+}
+
+.list span,
+.list small {
+  color: var(--color-light--1);
+  font-size: 1.2rem;
+}

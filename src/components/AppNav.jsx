@@ -6,10 +6,16 @@ function AppNav() {
     <nav className={styles.nav}>
       <ul>
         <li>
-          <NavLink to="cities">Cities</NavLink>
+          <NavLink to="records">Places</NavLink>
         </li>
         <li>
           <NavLink to="countries">Countries</NavLink>
+        </li>
+        <li>
+          <NavLink to="trips">Trips</NavLink>
+        </li>
+        <li>
+          <NavLink to="sync">Sync</NavLink>
         </li>
       </ul>
     </nav>

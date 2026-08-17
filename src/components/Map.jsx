@@ -1,193 +1,165 @@
-/*
-import { useNavigate, useSearchParams } from "react-router-dom";
-import {
-  MapContainer,
-  TileLayer,
-  Marker,
-  Popup,
-  useMap,
-  useMapEvents,
-} from "react-leaflet";
-
-import styles from "./Map.module.css";
-import { useEffect, useState } from "react";
-import { useCities } from "../contexts/CitiesContext";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useMatch, useNavigate, useSearchParams } from "react-router-dom";
+import { useTravel } from "../contexts/TravelContext";
 import { useGeolocation } from "../hooks/useGeolocation";
-import { useUrlPosition } from "../hooks/useUrlPosition";
+import {
+  buildRouteFeatures,
+  filterRecords,
+  pointGeometry,
+} from "../utils/travel";
 import Button from "./Button";
+import MapSearch from "./map/MapSearch";
+import LeafletMap from "./map/LeafletMap";
+import styles from "./Map.module.css";
 
 function Map() {
-  const { cities } = useCities();
-  //a对应
-  const [mapPosition, setMapPosition] = useState([40, 0]);
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tripMatch = useMatch("/app/trips/:tripId");
+  const {
+    records,
+    selectedRecord,
+    selectRecord,
+    updateRecord,
+    loadViewport,
+  } = useTravel();
   const {
     isLoading: isLoadingPosition,
     position: geolocationPosition,
     getPosition,
   } = useGeolocation();
-  const [mapLat, mapLng] = useUrlPosition();
+  const [focusTarget, setFocusTarget] = useState(null);
+  const [viewport, setViewport] = useState(null);
+  const [metrics, setMetrics] = useState({
+    initializationMs: null,
+    visibleCount: 0,
+    renderedCount: 0,
+  });
+  const viewportTimer = useRef(null);
+  const mapStartedAt = useRef(performance.now());
 
-  useEffect(
-    function () {
-      if (mapLat && mapLng) setMapPosition([mapLat, mapLng]);
-    },
-    [mapLat, mapLng],
+  const filters = {
+    tripId: tripMatch?.params.tripId ?? searchParams.get("trip"),
+    country: searchParams.get("country"),
+    year: searchParams.get("year"),
+  };
+  const visibleRecords = useMemo(
+    () =>
+      filterRecords(records, {
+        tripId: filters.tripId,
+        country: filters.country,
+        year: filters.year,
+      }),
+    [records, filters.tripId, filters.country, filters.year],
   );
+  const routeFeatures = useMemo(
+    () => buildRouteFeatures(visibleRecords),
+    [visibleRecords],
+  );
+  const layer = searchParams.get("layer") ?? "markers";
 
-  useEffect(
-    function () {
-      if (geolocationPosition)
-        setMapPosition([geolocationPosition.lat, geolocationPosition.lng]);
-    },
-    [geolocationPosition],
-  );
+  function handleMapClick(position) {
+    navigate(`/app/form?lat=${position.lat}&lng=${position.lng}`);
+  }
+
+  function handleViewportChange(nextViewport) {
+    setViewport(nextViewport);
+    window.clearTimeout(viewportTimer.current);
+    viewportTimer.current = window.setTimeout(
+      () => loadViewport(nextViewport.bounds),
+      250,
+    );
+  }
+
+  function handleLayerChange(nextLayer) {
+    const next = new URLSearchParams(searchParams);
+    if (nextLayer === "markers") next.delete("layer");
+    else next.set("layer", nextLayer);
+    setSearchParams(next, { replace: true });
+  }
+
+  function handleRecordSelect(record) {
+    selectRecord(record.id);
+    const next = new URLSearchParams(searchParams);
+    next.set("record", record.id);
+    next.set("lat", record.lat);
+    next.set("lng", record.lng);
+    setSearchParams(next, { replace: true });
+  }
+
+  function handleRecordMove(record, position) {
+    updateRecord(record.id, {
+      lat: position.lat,
+      lng: position.lng,
+      geometry: pointGeometry(position.lng, position.lat),
+    });
+  }
+
+  function handleMapReady() {
+    const initializationMs = performance.now() - mapStartedAt.current;
+    performance.mark("worldwise-map-ready");
+    window.__WORLDWISE_METRICS__ = {
+      ...(window.__WORLDWISE_METRICS__ ?? {}),
+      mapInitializationMs: initializationMs,
+    };
+    setMetrics((current) => ({ ...current, initializationMs }));
+  }
+
+  const handleRenderMetrics = useCallback((nextMetrics) => {
+    setMetrics((current) => ({ ...current, ...nextMetrics }));
+  }, []);
 
   return (
     <div className={styles.mapContainer}>
-      {!geolocationPosition && (
-        <Button type="position" onClick={getPosition}>
-          {isLoadingPosition ? "Loading..." : "Use your position"}
-        </Button>
-      )}
+      <MapSearch
+        viewport={viewport}
+        onFocus={setFocusTarget}
+        tripId={tripMatch?.params.tripId}
+      />
 
-      <MapContainer
-        //a对应
-        center={mapPosition}
-        zoom={6}
-        scrollWheelZoom={true} //可以使用鼠标滚轮放大/缩小地图
-        className={styles.map}
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          //org=fr/hot;更改了地图主题颜色
-          url="https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png"
-        />
-        {cities.map((city) => (
-          <Marker
-            position={[city.position.lat, city.position.lng]}
-            key={city.id}
-          >
-            <Popup>
-              <span>{city.emoji}</span> <span>{city.cityName}</span>
-            </Popup>
-          </Marker>
-        ))}
+      <div className={styles.layerControls}>
+        <button
+          className={layer === "markers" ? styles.activeLayer : ""}
+          onClick={() => handleLayerChange("markers")}
+        >
+          Places
+        </button>
+        <button
+          className={layer === "heat" ? styles.activeLayer : ""}
+          onClick={() => handleLayerChange("heat")}
+        >
+          Density
+        </button>
+      </div>
 
-        <ChangeCenter position={mapPosition} />
-        <DetectClick />
-      </MapContainer>
+      <LeafletMap
+        records={visibleRecords}
+        routeFeatures={routeFeatures}
+        selectedRecord={selectedRecord}
+        focusTarget={focusTarget}
+        geolocationPosition={geolocationPosition}
+        layer={layer}
+        onMapClick={handleMapClick}
+        onRecordSelect={handleRecordSelect}
+        onRecordMove={handleRecordMove}
+        onViewportChange={handleViewportChange}
+        onReady={handleMapReady}
+        onRenderMetrics={handleRenderMetrics}
+      />
+
+      <Button type="position" onClick={getPosition}>
+        {isLoadingPosition ? "Locating…" : "Use your position"}
+      </Button>
+
+      <div className={styles.metrics}>
+        <span>{metrics.visibleCount} visible</span>
+        <span>{metrics.renderedCount} rendered</span>
+        {metrics.initializationMs != null && (
+          <span>{metrics.initializationMs.toFixed(0)} ms init</span>
+        )}
+      </div>
     </div>
   );
-}
-
-function ChangeCenter({ position }) {
-  const map = useMap();
-  map.setView(position);
-  return null;
-}
-
-function DetectClick() {
-  const navigate = useNavigate();
-
-  useMapEvents({
-    click: (e) => navigate(`form?lat=${e.latlng.lat}&lng=${e.latlng.lng}`),
-  });
-}
-
-export default Map;
-*/
-import { useNavigate, useSearchParams } from "react-router-dom";
-import {
-  MapContainer,
-  TileLayer,
-  Marker,
-  Popup,
-  useMap,
-  useMapEvents,
-} from "react-leaflet";
-
-import styles from "./Map.module.css";
-import { useEffect, useState } from "react";
-import { useCities } from "../contexts/CitiesContext";
-import { useGeolocation } from "../hooks/useGeolocation";
-import { useUrlPosition } from "../hooks/useUrlPosition";
-import Button from "./Button";
-
-function Map() {
-  const { cities } = useCities();
-  const [mapPosition, setMapPosition] = useState([40, 0]);
-  const {
-    isLoading: isLoadingPosition,
-    position: geolocationPosition,
-    getPosition,
-  } = useGeolocation();
-  const [mapLat, mapLng] = useUrlPosition();
-
-  useEffect(
-    function () {
-      if (mapLat && mapLng) setMapPosition([mapLat, mapLng]);
-    },
-    [mapLat, mapLng],
-  );
-
-  useEffect(
-    function () {
-      if (geolocationPosition)
-        setMapPosition([geolocationPosition.lat, geolocationPosition.lng]);
-    },
-    [geolocationPosition],
-  );
-
-  return (
-    <div className={styles.mapContainer}>
-      {
-        //此处我去掉了!geolocationPosition,定位后定位按钮不会消失
-        //!geolocationPosition
-        // &&
-        <Button type="position" onClick={getPosition}>
-          {isLoadingPosition ? "Loading..." : "Use your position"}
-        </Button>
-      }
-      <MapContainer
-        center={mapPosition}
-        zoom={6}
-        scrollWheelZoom={true}
-        className={styles.map}
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png"
-        />
-        {cities.map((city) => (
-          <Marker
-            position={[city.position.lat, city.position.lng]}
-            key={city.id}
-          >
-            <Popup>
-              <span>{city.emoji}</span> <span>{city.cityName}</span>
-            </Popup>
-          </Marker>
-        ))}
-
-        <ChangeCenter position={mapPosition} />
-        <DetectClick />
-      </MapContainer>
-    </div>
-  );
-}
-
-function ChangeCenter({ position }) {
-  const map = useMap();
-  map.setView(position);
-  return null;
-}
-
-function DetectClick() {
-  const navigate = useNavigate();
-
-  useMapEvents({
-    click: (e) => navigate(`form?lat=${e.latlng.lat}&lng=${e.latlng.lng}`),
-  });
 }
 
 export default Map;

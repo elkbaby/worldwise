@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useCities } from "../contexts/CitiesContext";
+import { useTravel } from "../contexts/TravelContext";
 import styles from "./CityItem.module.css";
 
 const formatDate = (date) =>
@@ -9,26 +9,37 @@ const formatDate = (date) =>
     year: "numeric",
   }).format(new Date(date));
 
-function CityItem({ city }) {
-  const { currentCity, deleteCity } = useCities();
-  const { cityName, emoji, date, id, position } = city;
+function CityItem({ record }) {
+  const { selectedRecord, deleteRecord, selectRecord } = useTravel();
+  const { name, emoji, visitedAt, id, lat, lng, syncStatus } = record;
 
   function handleClick(e) {
     e.preventDefault();
-    deleteCity(id);
+    deleteRecord(id);
+  }
+
+  function handleDragStart(event) {
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("application/x-worldwise-record", id);
   }
 
   return (
     <li>
       <Link
         className={`${styles.cityItem} ${
-          id === currentCity.id ? styles["cityItem--active"] : ""
+          id === selectedRecord?.id ? styles["cityItem--active"] : ""
         }`}
-        to={`${id}?lat=${position.lat}&lng=${position.lng}`}
+        to={`/app/records/${id}?lat=${lat}&lng=${lng}&record=${id}`}
+        draggable
+        onDragStart={handleDragStart}
+        onClick={() => selectRecord(id)}
       >
         <span className={styles.emoji}>{emoji}</span>
-        <h3 className={styles.name}>{cityName}</h3>
-        <time className={styles.date}>({formatDate(date)})</time>
+        <h3 className={styles.name}>{name}</h3>
+        <span className={styles.sync} title={syncStatus}>
+          {syncStatus === "pending" ? "↑" : syncStatus === "conflicted" ? "!" : ""}
+        </span>
+        <time className={styles.date}>({formatDate(visitedAt)})</time>
         <button className={styles.deleteBtn} onClick={handleClick}>
           &times;
         </button>
