@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildRouteFeatures,
   distanceInKm,
+  distributeRouteArrows,
   getCountrySummaries,
   getTripStats,
   matchesSearchCandidate,
@@ -52,6 +53,17 @@ test("builds directional route segments from itinerary order", () => {
   assert.equal(routes[0].properties.fromRecordId, "a");
   assert.equal(routes[0].properties.toRecordId, "b");
   assert.equal(routes[0].properties.sequence, 1);
+});
+
+test("separates arrows when the same route is travelled in both directions", () => {
+  const routes = distributeRouteArrows([
+    { id: "out", positions: [[0, 0], [0, 10]] },
+    { id: "back", positions: [[0, 10], [0, 0]] },
+  ]);
+  assert.equal(routes[0].arrowPosition[0], 0);
+  assert.equal(routes[1].arrowPosition[0], 0);
+  assert.ok(Math.abs(routes[0].arrowPosition[1] - 3.4) < 1e-10);
+  assert.ok(Math.abs(routes[1].arrowPosition[1] - 6.6) < 1e-10);
 });
 
 test("aggregates the same records by country and by trip", () => {

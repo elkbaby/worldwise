@@ -19,6 +19,7 @@ import {
   useMapEvents,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import { distributeRouteArrows } from "../../utils/travel";
 import styles from "../Map.module.css";
 
 function ViewportController({ focusTarget, geolocationPosition, onViewportChange }) {
@@ -124,26 +125,25 @@ function routeBearing([fromLat, fromLng], [toLat, toLng]) {
   return (toDegrees(Math.atan2(y, x)) + 360) % 360;
 }
 
-function DirectionArrow({ line, highlighted, preview }) {
+function DirectionArrow({ line, preview }) {
   const [from, to] = line.positions;
-  const position = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
   const rotation = routeBearing(from, to) - 90;
   const icon = useMemo(
     () =>
       divIcon({
         className: `${styles.routeArrow} ${
-          highlighted ? styles.routeArrowActive : ""
-        } ${preview ? styles.routeArrowPreview : ""}`,
+          preview ? styles.routeArrowPreview : ""
+        }`,
         html: `<span style="transform: rotate(${rotation}deg)">➤</span>`,
         iconSize: [24, 24],
         iconAnchor: [12, 12],
       }),
-    [highlighted, preview, rotation],
+    [preview, rotation],
   );
 
   return (
     <Marker
-      position={position}
+      position={line.arrowPosition}
       icon={icon}
       interactive={false}
       keyboard={false}
@@ -197,17 +197,16 @@ function LeafletMap({
     });
   }, [records, viewState]);
 
-  const routeLines = useMemo(
-    () =>
-      routeFeatures.map((feature) => ({
+  const routeLines = useMemo(() => {
+    const lines = routeFeatures.map((feature) => ({
         id: feature.id,
         positions: feature.geometry.coordinates.map(([lng, lat]) => [lat, lng]),
         fromRecordId: feature.properties.fromRecordId,
         toRecordId: feature.properties.toRecordId,
         sequence: feature.properties.sequence,
-      })),
-    [routeFeatures],
-  );
+      }));
+    return distributeRouteArrows(lines);
+  }, [routeFeatures]);
   const activeRecordId = hoveredRecordId ?? selectedRecord?.id ?? null;
 
   const handleViewState = useCallback((map) => {
@@ -312,30 +311,20 @@ function LeafletMap({
           <GeoJSON data={record.geometry} key={`area-${record.id}`} />
         ))}
 
-      {routeLines.map((line) => {
-        const highlighted =
-          !activeRecordId ||
-          line.fromRecordId === activeRecordId ||
-          line.toRecordId === activeRecordId;
-        return (
-          <Fragment key={line.id}>
-            <Polyline
-              positions={line.positions}
-              pathOptions={{
-                color: highlighted ? "#ffb545" : "#8b9499",
-                weight: highlighted ? 6 : 3,
-                opacity: highlighted ? 0.95 : 0.3,
-                dashArray: isRoutePreview ? "10 8" : undefined,
-              }}
-            />
-            <DirectionArrow
-              line={line}
-              highlighted={highlighted}
-              preview={isRoutePreview}
-            />
-          </Fragment>
-        );
-      })}
+      {routeLines.map((line) => (
+        <Fragment key={line.id}>
+          <Polyline
+            positions={line.positions}
+            pathOptions={{
+              color: "#ffb545",
+              weight: 5,
+              opacity: 0.9,
+              dashArray: isRoutePreview ? "10 8" : undefined,
+            }}
+          />
+          <DirectionArrow line={line} preview={isRoutePreview} />
+        </Fragment>
+      ))}
 
       <ViewportController
         focusTarget={focusTarget}

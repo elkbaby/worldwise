@@ -153,6 +153,60 @@ export function buildRouteFeatures(records) {
   );
 }
 
+function routePointKey([lat, lng]) {
+  return `${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`;
+}
+
+export function distributeRouteArrows(routeLines) {
+  const groups = new Map();
+  routeLines.forEach((line, lineIndex) => {
+    const [from, to] = line.positions;
+    const fromKey = routePointKey(from);
+    const toKey = routePointKey(to);
+    const [canonicalStart, canonicalEnd] = [fromKey, toKey].sort();
+    const groupKey = `${canonicalStart}|${canonicalEnd}`;
+    const metadata = {
+      lineIndex,
+      isCanonicalDirection: fromKey === canonicalStart,
+    };
+    const group = groups.get(groupKey) ?? [];
+    group.push(metadata);
+    groups.set(groupKey, group);
+  });
+
+  const fractionByLine = new Map();
+  groups.forEach((group) => {
+    if (group.length === 1) {
+      fractionByLine.set(group[0].lineIndex, 0.5);
+      return;
+    }
+
+    const span = Math.min(0.48, 0.32 + (group.length - 2) * 0.08);
+    const start = 0.5 - span / 2;
+    group.forEach((metadata, groupIndex) => {
+      const canonicalFraction =
+        start + (span * groupIndex) / (group.length - 1);
+      fractionByLine.set(
+        metadata.lineIndex,
+        metadata.isCanonicalDirection
+          ? canonicalFraction
+          : 1 - canonicalFraction,
+      );
+    });
+  });
+
+  return routeLines.map((line, lineIndex) => ({
+    ...line,
+    arrowFraction: fractionByLine.get(lineIndex) ?? 0.5,
+    arrowPosition: line.positions[0].map(
+      (coordinate, coordinateIndex) =>
+        coordinate +
+        (line.positions[1][coordinateIndex] - coordinate) *
+          (fractionByLine.get(lineIndex) ?? 0.5),
+    ),
+  }));
+}
+
 export function getTripStats(records) {
   const activeRecords = records.filter((record) => !record.deleted);
   const routes = buildRouteFeatures(activeRecords);
