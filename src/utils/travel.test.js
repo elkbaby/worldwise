@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildRouteFeatures,
   distanceInKm,
   getCountrySummaries,
   getTripStats,
@@ -43,6 +44,14 @@ const records = [
 test("calculates distance between Paris and Brussels", () => {
   const distance = distanceInKm(records[0], records[1]);
   assert.ok(distance > 250 && distance < 280);
+});
+
+test("builds directional route segments from itinerary order", () => {
+  const routes = buildRouteFeatures([records[1], records[0]]);
+  assert.equal(routes.length, 1);
+  assert.equal(routes[0].properties.fromRecordId, "a");
+  assert.equal(routes[0].properties.toRecordId, "b");
+  assert.equal(routes[0].properties.sequence, 1);
 });
 
 test("aggregates the same records by country and by trip", () => {

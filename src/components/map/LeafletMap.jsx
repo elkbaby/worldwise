@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { divIcon } from "leaflet";
 import {
   CircleMarker,
   GeoJSON,
@@ -28,7 +36,8 @@ function ViewportController({ focusTarget, geolocationPosition, onViewportChange
       );
     } else if (focusTarget?.geometry?.type === "Point") {
       const [lng, lat] = focusTarget.geometry.coordinates;
-      map.flyTo([lat, lng], 16);
+      const zoomByLevel = { country: 5, region: 9, city: 11, poi: 16 };
+      map.flyTo([lat, lng], zoomByLevel[focusTarget.locationLevel] ?? 13);
     }
   }, [focusTarget, map]);
 
@@ -100,19 +109,65 @@ function ClusterMarker({ item }) {
   );
 }
 
+function routeBearing([fromLat, fromLng], [toLat, toLng]) {
+  const toRadians = (degrees) => (degrees * Math.PI) / 180;
+  const toDegrees = (radians) => (radians * 180) / Math.PI;
+  const fromLatitude = toRadians(fromLat);
+  const toLatitude = toRadians(toLat);
+  const longitudeDelta = toRadians(toLng - fromLng);
+  const y = Math.sin(longitudeDelta) * Math.cos(toLatitude);
+  const x =
+    Math.cos(fromLatitude) * Math.sin(toLatitude) -
+    Math.sin(fromLatitude) *
+      Math.cos(toLatitude) *
+      Math.cos(longitudeDelta);
+  return (toDegrees(Math.atan2(y, x)) + 360) % 360;
+}
+
+function DirectionArrow({ line, highlighted, preview }) {
+  const [from, to] = line.positions;
+  const position = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+  const rotation = routeBearing(from, to) - 90;
+  const icon = useMemo(
+    () =>
+      divIcon({
+        className: `${styles.routeArrow} ${
+          highlighted ? styles.routeArrowActive : ""
+        } ${preview ? styles.routeArrowPreview : ""}`,
+        html: `<span style="transform: rotate(${rotation}deg)">➤</span>`,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+      }),
+    [highlighted, preview, rotation],
+  );
+
+  return (
+    <Marker
+      position={position}
+      icon={icon}
+      interactive={false}
+      keyboard={false}
+      zIndexOffset={600}
+    />
+  );
+}
+
 function LeafletMap({
   records,
   routeFeatures,
   selectedRecord,
+  hoveredRecordId,
   focusTarget,
   geolocationPosition,
   layer,
   onMapClick,
   onRecordSelect,
+  onRecordHover,
   onRecordMove,
   onViewportChange,
   onReady,
   onRenderMetrics,
+  isRoutePreview,
 }) {
   const [viewState, setViewState] = useState({ zoom: 4, bounds: null });
   const [renderItems, setRenderItems] = useState([]);
@@ -147,9 +202,13 @@ function LeafletMap({
       routeFeatures.map((feature) => ({
         id: feature.id,
         positions: feature.geometry.coordinates.map(([lng, lat]) => [lat, lng]),
+        fromRecordId: feature.properties.fromRecordId,
+        toRecordId: feature.properties.toRecordId,
+        sequence: feature.properties.sequence,
       })),
     [routeFeatures],
   );
+  const activeRecordId = hoveredRecordId ?? selectedRecord?.id ?? null;
 
   const handleViewState = useCallback((map) => {
     const bounds = map.getBounds();
@@ -184,11 +243,18 @@ function LeafletMap({
             center={[record.lat, record.lng]}
             radius={24}
             pathOptions={{
-              stroke: false,
+              stroke: activeRecordId === record.id,
+              color: "#ffb545",
+              weight: 3,
               fillColor: "#00c46a",
-              fillOpacity: 0.17,
+              fillOpacity:
+                !activeRecordId || activeRecordId === record.id ? 0.22 : 0.08,
             }}
-            eventHandlers={{ click: () => onRecordSelect(record) }}
+            eventHandlers={{
+              click: () => onRecordSelect(record),
+              mouseover: () => onRecordHover(record.id),
+              mouseout: () => onRecordHover(null),
+            }}
           />
         ))}
 
@@ -197,24 +263,46 @@ function LeafletMap({
           item.cluster ? (
             <ClusterMarker item={item} key={item.id} />
           ) : (
-            <Marker
-              position={[item.lat, item.lng]}
-              key={item.id}
-              draggable
-              opacity={selectedRecord?.id === item.id ? 1 : 0.82}
-              eventHandlers={{
-                click: () => onRecordSelect(item),
-                dragend: (event) => onRecordMove(item, event.target.getLatLng()),
-              }}
-            >
-              <Popup>
-                <span>{item.emoji}</span>
-                <span>
-                  {item.name}
-                  <small>{item.tripId ? " · trip stop" : " · footprint"}</small>
-                </span>
-              </Popup>
-            </Marker>
+            <Fragment key={item.id}>
+              {activeRecordId === item.id && (
+                <CircleMarker
+                  center={[item.lat, item.lng]}
+                  radius={18}
+                  interactive={false}
+                  pathOptions={{
+                    color: "#ffb545",
+                    fillColor: "#ffb545",
+                    fillOpacity: 0.2,
+                    weight: 3,
+                  }}
+                />
+              )}
+              <Marker
+                position={[item.lat, item.lng]}
+                draggable
+                title={item.name}
+                alt={item.name}
+                opacity={
+                  !activeRecordId || activeRecordId === item.id ? 1 : 0.48
+                }
+                zIndexOffset={activeRecordId === item.id ? 500 : 0}
+                eventHandlers={{
+                  click: () => onRecordSelect(item),
+                  mouseover: () => onRecordHover(item.id),
+                  mouseout: () => onRecordHover(null),
+                  dragend: (event) =>
+                    onRecordMove(item, event.target.getLatLng()),
+                }}
+              >
+                <Popup>
+                  <span>{item.emoji}</span>
+                  <span>
+                    {item.name}
+                    <small>{item.tripId ? " · trip stop" : " · footprint"}</small>
+                  </span>
+                </Popup>
+              </Marker>
+            </Fragment>
           ),
         )}
 
@@ -224,13 +312,30 @@ function LeafletMap({
           <GeoJSON data={record.geometry} key={`area-${record.id}`} />
         ))}
 
-      {routeLines.map((line) => (
-        <Polyline
-          key={line.id}
-          positions={line.positions}
-          pathOptions={{ color: "#ffb545", weight: 4, opacity: 0.8 }}
-        />
-      ))}
+      {routeLines.map((line) => {
+        const highlighted =
+          !activeRecordId ||
+          line.fromRecordId === activeRecordId ||
+          line.toRecordId === activeRecordId;
+        return (
+          <Fragment key={line.id}>
+            <Polyline
+              positions={line.positions}
+              pathOptions={{
+                color: highlighted ? "#ffb545" : "#8b9499",
+                weight: highlighted ? 6 : 3,
+                opacity: highlighted ? 0.95 : 0.3,
+                dashArray: isRoutePreview ? "10 8" : undefined,
+              }}
+            />
+            <DirectionArrow
+              line={line}
+              highlighted={highlighted}
+              preview={isRoutePreview}
+            />
+          </Fragment>
+        );
+      })}
 
       <ViewportController
         focusTarget={focusTarget}

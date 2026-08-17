@@ -115,8 +115,16 @@ export function buildRouteFeatures(records) {
   return Object.values(groupedByJourney).flatMap((journeyRecords) =>
     journeyRecords
       .sort(
-        (a, b) =>
-          String(a.day).localeCompare(String(b.day)) || a.order - b.order,
+        (a, b) => {
+          const dayDifference = String(a.day).localeCompare(String(b.day));
+          if (dayDifference) return dayDifference;
+          const aOrder = a.order > 0 ? a.order : Number.MAX_SAFE_INTEGER;
+          const bOrder = b.order > 0 ? b.order : Number.MAX_SAFE_INTEGER;
+          return (
+            aOrder - bOrder ||
+            String(a.visitedAt ?? "").localeCompare(String(b.visitedAt ?? ""))
+          );
+        },
       )
       .slice(1)
       .map((record, index) => {
@@ -128,6 +136,7 @@ export function buildRouteFeatures(records) {
           id: `${previous.id}-${record.id}`,
           properties: {
             day: record.day,
+            sequence: index + 1,
             fromRecordId: previous.id,
             toRecordId: record.id,
             distanceKm: distanceInKm(from, to),

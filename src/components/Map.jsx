@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMatch, useNavigate, useSearchParams } from "react-router-dom";
 import { useTravel } from "../contexts/TravelContext";
+import { useMapInteraction } from "../contexts/MapInteractionContext";
 import { useGeolocation } from "../hooks/useGeolocation";
 import {
   buildRouteFeatures,
@@ -25,6 +26,13 @@ function Map() {
     loadViewport,
   } = useTravel();
   const {
+    hoveredRecordId,
+    setHoveredRecordId,
+    focusRequest,
+    announceSelection,
+    dragPreview,
+  } = useMapInteraction();
+  const {
     isLoading: isLoadingPosition,
     position: geolocationPosition,
     getPosition,
@@ -39,6 +47,7 @@ function Map() {
   });
   const viewportTimer = useRef(null);
   const mapStartedAt = useRef(performance.now());
+  const handledFocusToken = useRef(null);
 
   const filters = {
     tripId: tripMatch?.params.tripId ?? searchParams.get("trip"),
@@ -54,11 +63,41 @@ function Map() {
       }),
     [records, filters.tripId, filters.country, filters.year],
   );
+  const isRoutePreview = Boolean(
+    dragPreview?.records && dragPreview.tripId === filters.tripId,
+  );
+  const routeSourceRecords = useMemo(
+    () =>
+      isRoutePreview
+        ? filterRecords(dragPreview.records, {
+            tripId: filters.tripId,
+            country: filters.country,
+            year: filters.year,
+          })
+        : visibleRecords,
+    [
+      dragPreview,
+      filters.country,
+      filters.tripId,
+      filters.year,
+      isRoutePreview,
+      visibleRecords,
+    ],
+  );
   const routeFeatures = useMemo(
-    () => buildRouteFeatures(visibleRecords),
-    [visibleRecords],
+    () => buildRouteFeatures(routeSourceRecords),
+    [routeSourceRecords],
   );
   const layer = searchParams.get("layer") ?? "markers";
+
+  useEffect(() => {
+    if (!focusRequest || handledFocusToken.current === focusRequest.token) return;
+    const record = records.find((item) => item.id === focusRequest.recordId);
+    if (record) {
+      handledFocusToken.current = focusRequest.token;
+      setFocusTarget({ ...record, focusToken: focusRequest.token });
+    }
+  }, [focusRequest, records]);
 
   function handleMapClick(position) {
     if (matchesSearchCandidate(activeSearchResult, position)) {
@@ -110,11 +149,16 @@ function Map() {
 
   function handleRecordSelect(record) {
     selectRecord(record.id);
+    announceSelection(record.id, "map");
     const next = new URLSearchParams(searchParams);
     next.set("record", record.id);
     next.set("lat", record.lat);
     next.set("lng", record.lng);
     setSearchParams(next, { replace: true });
+  }
+
+  function handleRecordHover(recordId) {
+    setHoveredRecordId(recordId);
   }
 
   function handleRecordMove(record, position) {
@@ -176,15 +220,18 @@ function Map() {
         records={visibleRecords}
         routeFeatures={routeFeatures}
         selectedRecord={selectedRecord}
+        hoveredRecordId={hoveredRecordId}
         focusTarget={focusTarget}
         geolocationPosition={geolocationPosition}
         layer={layer}
         onMapClick={handleMapClick}
         onRecordSelect={handleRecordSelect}
+        onRecordHover={handleRecordHover}
         onRecordMove={handleRecordMove}
         onViewportChange={handleViewportChange}
         onReady={handleMapReady}
         onRenderMetrics={handleRenderMetrics}
+        isRoutePreview={isRoutePreview}
       />
 
       <Button type="position" onClick={getPosition}>

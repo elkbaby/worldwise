@@ -146,6 +146,16 @@
   font-size: 1.5rem;
 }
 
+.previewNotice {
+  padding: 0.7rem 0.9rem;
+  margin: -0.5rem 0 1rem;
+  border: 1px dashed var(--color-brand--1);
+  border-radius: 5px;
+  color: var(--color-brand--1);
+  font-size: 1.05rem;
+  text-align: center;
+}
+
 .unassigned {
   padding: 1rem;
   margin-bottom: 1rem;
@@ -213,7 +223,7 @@
 
 .stop {
   display: grid;
-  grid-template-columns: auto auto 1fr;
+  grid-template-columns: auto auto 1fr auto;
   align-items: center;
   gap: 0.8rem;
   width: 100%;
@@ -226,6 +236,12 @@
   color: inherit;
   text-align: left;
   cursor: grab;
+  outline: none;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    opacity 160ms ease,
+    transform 160ms ease;
 }
 
 .stop > span:nth-child(3) {
@@ -239,4 +255,36 @@
 
 .handle {
   color: var(--color-light--1);
+}
+
+.stopSelected {
+  border-left-color: var(--color-brand--1);
+  background: #52595e;
+  box-shadow: 0 0 0 2px rgba(255, 181, 69, 0.55);
+}
+
+.stopHovered {
+  background: #515a5f;
+  transform: translateX(0.2rem);
+}
+
+.stopDragging {
+  opacity: 0.45;
+}
+
+.editStop {
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--color-light--1);
+  border-radius: 4px;
+  background: none;
+  color: var(--color-light--2);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.editStop:hover,
+.editStop:focus-visible {
+  border-color: var(--color-brand--1);
+  color: var(--color-brand--1);
 }

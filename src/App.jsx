@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import { TravelProvider } from "./contexts/TravelContext";
+import { MapInteractionProvider } from "./contexts/MapInteractionContext";
 import { AuthProvider } from "./contexts/FakeAuthContext";
 import ProtectedRoute from "./pages/ProtectedRoute";
 
@@ -35,7 +36,8 @@ function App() {
   return (
     <AuthProvider>
       <TravelProvider>
-        <BrowserRouter>
+        <MapInteractionProvider>
+          <BrowserRouter>
           <Suspense fallback={<SpinnerFullPage />}>
             <Routes>
               <Route index element={<Homepage />} />
@@ -65,7 +67,8 @@ function App() {
               <Route path="*" element={<PageNotFound />} />
             </Routes>
           </Suspense>
-        </BrowserRouter>
+          </BrowserRouter>
+        </MapInteractionProvider>
       </TravelProvider>
     </AuthProvider>
   );

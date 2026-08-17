@@ -140,6 +140,38 @@
   font-size: 1rem;
 }
 
+.routeArrow {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+}
+
+.routeArrow span {
+  display: grid;
+  width: 2.2rem;
+  height: 2.2rem;
+  place-items: center;
+  border: 2px solid var(--color-dark--1);
+  border-radius: 50%;
+  background: var(--color-dark--1);
+  color: #8b9499;
+  font-size: 1.4rem;
+  line-height: 1;
+  opacity: 0.55;
+}
+
+.routeArrowActive span {
+  background: var(--color-brand--1);
+  color: var(--color-dark--1);
+  opacity: 1;
+}
+
+.routeArrowPreview span {
+  border-style: dashed;
+  background: var(--color-brand--2);
+}
+
 /* Here we want to style classes that are coming from leaflet. So we want CSS Modules to give us the ACTUAL classnames, not to add some random ID to them, because then they won't match the classnames defined inside the map. The solution is to define these classes as GLOBAL */
 :global(.leaflet-popup .leaflet-popup-content-wrapper) {
   background-color: var(--color-dark--1);
