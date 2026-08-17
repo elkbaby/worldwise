@@ -185,7 +185,7 @@ function LeafletMap({
             radius={24}
             pathOptions={{
               stroke: false,
-              fillColor: record.status === "planned" ? "#ffb545" : "#00c46a",
+              fillColor: "#00c46a",
               fillOpacity: 0.17,
             }}
             eventHandlers={{ click: () => onRecordSelect(record) }}

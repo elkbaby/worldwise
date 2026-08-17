@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTravel } from "../contexts/TravelContext";
 import BackButton from "./BackButton";
 import styles from "./City.module.css";
@@ -14,14 +14,31 @@ const formatDate = (date) =>
 
 function City() {
   const { id } = useParams();
-  const { records, trips, isLoading } = useTravel();
+  const navigate = useNavigate();
+  const { records, trips, isLoading, deleteRecord } = useTravel();
   const record = records.find((item) => item.id === id);
 
   if (isLoading) return <Spinner />;
   if (!record) return <p>Travel record not found.</p>;
 
-  const { name, emoji, visitedAt, notes, country, region, tripId, syncStatus } = record;
+  const {
+    name,
+    emoji,
+    visitedAt,
+    notes,
+    country,
+    region,
+    tripId,
+    syncStatus,
+    stayDays,
+  } = record;
   const trip = trips.find((item) => item.id === tripId);
+
+  async function handleDelete() {
+    if (!window.confirm(`Delete ${name} from your travel records?`)) return;
+    await deleteRecord(id);
+    navigate(trip ? `/app/trips/${trip.id}` : "/app/records");
+  }
 
   return (
     <div className={styles.city}>
@@ -34,9 +51,16 @@ function City() {
       </div>
 
       <div className={styles.row}>
-        <h6>{record.status === "planned" ? "Planned for" : "Visited on"}</h6>
+        <h6>Visit date</h6>
         <p>{formatDate(visitedAt || record.day)}</p>
       </div>
+
+      {stayDays > 0 && (
+        <div className={styles.row}>
+          <h6>Stay</h6>
+          <p>{stayDays} {stayDays === 1 ? "day" : "days"}</p>
+        </div>
+      )}
 
       {trip && (
         <div className={styles.row}>
@@ -68,6 +92,10 @@ function City() {
       </div>
 
       <div>
+        <div className={styles.actions}>
+          <Link to={`/app/records/${id}/edit`}>Edit record</Link>
+          <button onClick={handleDelete}>Delete record</button>
+        </div>
         <BackButton />
       </div>
     </div>

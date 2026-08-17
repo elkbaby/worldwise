@@ -10,6 +10,16 @@
       "version": 1,
       "syncStatus": "synced",
       "updatedAt": "2026-03-18T10:00:00.000Z"
+    },
+    {
+      "id": "trip-fb4ff299-6b2f-4c4a-8325-be58da4da2b9",
+      "name": "asia trip",
+      "startDate": "2026-08-01",
+      "endDate": "2026-08-15",
+      "status": "planning",
+      "version": 1,
+      "syncStatus": "synced",
+      "updatedAt": "2026-08-17T06:43:05.271Z"
     }
   ],
   "records": [
@@ -23,7 +33,10 @@
       "locationLevel": "poi",
       "geometry": {
         "type": "Point",
-        "coordinates": [13.376933665713324, 52.53586782505711]
+        "coordinates": [
+          13.376933665713324,
+          52.53586782505711
+        ]
       },
       "bbox": null,
       "lat": 52.53586782505711,
@@ -51,7 +64,10 @@
       "locationLevel": "city",
       "geometry": {
         "type": "Point",
-        "coordinates": [1.40625, 42.49007935043047]
+        "coordinates": [
+          1.40625,
+          42.49007935043047
+        ]
       },
       "bbox": null,
       "lat": 42.49007935043047,
@@ -79,7 +95,10 @@
       "locationLevel": "city",
       "geometry": {
         "type": "Point",
-        "coordinates": [-3.100856210054661, 40.31571842996003]
+        "coordinates": [
+          -3.100856210054661,
+          40.31571842996003
+        ]
       },
       "bbox": null,
       "lat": 40.31571842996003,
@@ -96,6 +115,130 @@
       "deleted": false,
       "version": 1,
       "updatedAt": "2026-03-18T10:00:00.000Z"
+    },
+    {
+      "id": "record-04b5f087-f597-4652-a4b8-c7a4d76431a4",
+      "name": "武汉大学",
+      "country": "中国",
+      "countryCode": "CN",
+      "region": "湖北省",
+      "city": "武昌区",
+      "locationLevel": "poi",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.361535,
+          30.5373773
+        ]
+      },
+      "bbox": null,
+      "lat": 30.5373773,
+      "lng": 114.361535,
+      "tripId": "trip-fb4ff299-6b2f-4c4a-8325-be58da4da2b9",
+      "day": "2026-08-01",
+      "visitedAt": "2026-08-01T12:00:00.000Z",
+      "durationMinutes": 0,
+      "notes": "",
+      "emoji": "🇨🇳",
+      "order": 2,
+      "status": "planned",
+      "syncStatus": "synced",
+      "deleted": false,
+      "version": 2,
+      "updatedAt": "2026-08-17T07:10:53.730Z"
+    },
+    {
+      "id": "record-60ca0714-073b-432b-9d19-7ba1f748be47",
+      "name": "湖北省博物馆",
+      "country": "中国",
+      "countryCode": "CN",
+      "region": "湖北省",
+      "city": "武昌区",
+      "locationLevel": "poi",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.3599758,
+          30.5640058
+        ]
+      },
+      "bbox": null,
+      "lat": 30.5640058,
+      "lng": 114.3599758,
+      "tripId": "trip-fb4ff299-6b2f-4c4a-8325-be58da4da2b9",
+      "day": "2026-08-01",
+      "visitedAt": "2026-08-01T12:00:00.000Z",
+      "durationMinutes": 0,
+      "notes": "",
+      "emoji": "🇨🇳",
+      "order": 1,
+      "status": "planned",
+      "syncStatus": "synced",
+      "deleted": false,
+      "version": 2,
+      "updatedAt": "2026-08-17T07:10:53.735Z"
+    },
+    {
+      "id": "record-3361337a-67f7-46d2-81f3-8083bc1c600c",
+      "name": "故宫",
+      "country": "中国",
+      "countryCode": "CN",
+      "region": "",
+      "city": "东城区",
+      "locationLevel": "poi",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.3907694,
+          39.9172757
+        ]
+      },
+      "bbox": null,
+      "lat": 39.9172757,
+      "lng": 116.3907694,
+      "tripId": "trip-fb4ff299-6b2f-4c4a-8325-be58da4da2b9",
+      "day": "2026-08-02",
+      "visitedAt": "2026-08-02T12:00:00.000Z",
+      "durationMinutes": 0,
+      "notes": "",
+      "emoji": "🇨🇳",
+      "order": 1,
+      "status": "planned",
+      "syncStatus": "synced",
+      "deleted": false,
+      "version": 1,
+      "updatedAt": "2026-08-17T07:08:28.932Z"
+    },
+    {
+      "id": "record-c9f71f86-85fe-48f2-9421-cb0f704b536e",
+      "name": "CFC 东湖帆船基地",
+      "country": "中国",
+      "countryCode": "CN",
+      "region": "湖北省",
+      "city": "武汉市",
+      "locationLevel": "poi",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.3698537349701,
+          30.541296858171126
+        ]
+      },
+      "bbox": null,
+      "lat": 30.541296858171126,
+      "lng": 114.3698537349701,
+      "tripId": "trip-fb4ff299-6b2f-4c4a-8325-be58da4da2b9",
+      "day": "2026-08-03",
+      "visitedAt": "2026-08-17T07:19:19.258Z",
+      "durationMinutes": 90,
+      "notes": "体验很好",
+      "emoji": "🇨🇳",
+      "order": 1,
+      "status": "visited",
+      "syncStatus": "synced",
+      "deleted": false,
+      "version": 2,
+      "updatedAt": "2026-08-17T07:22:16.539Z"
     }
   ]
 }

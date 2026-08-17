@@ -52,6 +52,7 @@ function App() {
               >
                 <Route index element={<Navigate replace to="records" />} />
                 <Route path="records" element={<CityList />} />
+                <Route path="records/:id/edit" element={<Form />} />
                 <Route path="records/:id" element={<City />} />
                 <Route path="cities" element={<Navigate replace to="/app/records" />} />
                 <Route path="cities/:id" element={<City />} />

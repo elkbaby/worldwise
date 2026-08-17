@@ -53,7 +53,52 @@
   background: var(--color-light--3);
 }
 
+.form input[type="number"] {
+  appearance: textfield;
+}
+
+.form input[type="number"]::-webkit-inner-spin-button,
+.form input[type="number"]::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
 .hint {
   color: var(--color-brand--1);
   font-size: 1.2rem;
+}
+
+.geocodingFailure {
+  display: grid;
+  gap: 1.5rem;
+  padding: 2.5rem;
+  border-radius: 7px;
+  background: var(--color-dark--2);
+}
+
+.geocodingFailure p {
+  color: var(--color-light--1);
+}
+
+.geocodingFailure > div,
+.recordActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.geocodingFailure button,
+.recordActions button {
+  padding: 0.8rem 1.2rem;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recordActions .danger {
+  color: #ff7b7b;
 }

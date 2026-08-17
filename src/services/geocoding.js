@@ -1,10 +1,11 @@
-import { getGeocodingCache, setGeocodingCache } from "./travelDb";
+import { getGeocodingCache, setGeocodingCache } from "./travelDb.js";
 
 const SEARCH_URL = "https://nominatim.openstreetmap.org";
 
 function normalizeCandidate(feature) {
   const properties = feature.properties ?? {};
   const address = properties.address ?? {};
+  const geocoding = properties.geocoding ?? {};
   const coordinates = feature.geometry?.coordinates ?? [];
   const point = feature.geometry?.type === "Point"
     ? feature.geometry
@@ -21,36 +22,84 @@ function normalizeCandidate(feature) {
     providerId: String(properties.place_id ?? ""),
     name:
       properties.name ??
-      properties.geocoding?.name ??
+      geocoding.name ??
       address.tourism ??
       address.amenity ??
       address.city ??
+      address.town ??
+      address.village ??
+      geocoding.city ??
+      geocoding.locality ??
+      geocoding.label?.split(",")[0] ??
       properties.display_name?.split(",")[0] ??
-      "Selected place",
-    displayName: properties.display_name ?? properties.geocoding?.label ?? "",
-    country: address.country ?? properties.geocoding?.country ?? "",
+      "",
+    displayName: properties.display_name ?? geocoding.label ?? "",
+    country: address.country ?? geocoding.country ?? "",
     countryCode: (
-      address.country_code ?? properties.geocoding?.country_code ?? ""
+      address.country_code ?? geocoding.country_code ?? geocoding.countrycode ?? ""
     ).toUpperCase(),
     region:
       address.state ??
       address.region ??
       address.county ??
-      properties.geocoding?.state ??
-      properties.geocoding?.district ??
+      geocoding.state ??
+      geocoding.district ??
       "",
     city:
       address.city ??
       address.town ??
       address.village ??
-      properties.geocoding?.city ??
-      properties.geocoding?.locality ??
+      geocoding.city ??
+      geocoding.locality ??
       "",
-    type: properties.type ?? properties.geocoding?.type ?? "place",
-    category: properties.category ?? properties.geocoding?.osm_key ?? "place",
+    type: properties.type ?? geocoding.type ?? "place",
+    category: properties.category ?? geocoding.osm_key ?? "place",
     locationLevel: inferLocationLevel(properties, address),
     geometry: point,
     bbox: feature.bbox ?? properties.boundingbox ?? null,
+  };
+}
+
+export function normalizeAdministrativeResult(result) {
+  const address = result.address ?? {};
+  const district =
+    address.city_district ??
+    address.district ??
+    address.county ??
+    address.state_district ??
+    "";
+  const city =
+    address.city ??
+    address.town ??
+    address.municipality ??
+    address.village ??
+    "";
+  const name = district || city;
+
+  if (!name)
+    throw new Error("No city or district was found at this position");
+
+  const boundingBox = result.boundingbox?.map(Number);
+  return {
+    id: `${result.osm_type ?? "place"}-${result.osm_id ?? result.place_id}`,
+    providerId: String(result.place_id ?? ""),
+    name,
+    displayName: result.display_name ?? name,
+    country: address.country ?? "",
+    countryCode: (address.country_code ?? "").toUpperCase(),
+    region: address.state ?? address.region ?? address.province ?? "",
+    city: city || name,
+    type: result.type ?? "administrative",
+    category: result.category ?? "boundary",
+    locationLevel: district ? "region" : "city",
+    geometry: {
+      type: "Point",
+      coordinates: [Number(result.lon), Number(result.lat)],
+    },
+    bbox:
+      boundingBox?.length === 4
+        ? [boundingBox[2], boundingBox[0], boundingBox[3], boundingBox[1]]
+        : null,
   };
 }
 
@@ -96,7 +145,9 @@ export async function searchLocations(query, viewport) {
     `search:${query.toLowerCase()}:${viewport?.join(",") ?? "world"}`,
     `${SEARCH_URL}/search?${parameters}`,
   );
-  return (data.features ?? []).map(normalizeCandidate);
+  return (data.features ?? [])
+    .map(normalizeCandidate)
+    .filter((candidate) => candidate.name);
 }
 
 export async function reverseGeocode(lat, lng) {
@@ -105,15 +156,15 @@ export async function reverseGeocode(lat, lng) {
   const parameters = new URLSearchParams({
     lat: roundedLat,
     lon: roundedLng,
-    format: "geocodejson",
+    format: "jsonv2",
     addressdetails: "1",
-    zoom: "18",
+    zoom: "12",
   });
   const data = await cachedRequest(
-    `reverse:${roundedLat}:${roundedLng}`,
+    `reverse-admin-v2:${roundedLat}:${roundedLng}`,
     `${SEARCH_URL}/reverse?${parameters}`,
   );
-  const feature = data.features?.[0];
-  if (!feature) throw new Error("No place was found at this position");
-  return normalizeCandidate(feature);
+  if (!data || data.error)
+    throw new Error(data?.error ?? "No place was found at this position");
+  return normalizeAdministrativeResult(data);
 }

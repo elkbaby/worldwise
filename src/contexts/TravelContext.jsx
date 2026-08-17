@@ -329,6 +329,8 @@ function TravelProvider({ children }) {
         startDate: input.startDate,
         endDate: input.endDate,
         status: input.status ?? "planning",
+        notes: input.notes ?? "",
+        deleted: false,
         version: 1,
         syncStatus: "pending",
         updatedAt: new Date().toISOString(),
@@ -340,6 +342,78 @@ function TravelProvider({ children }) {
       return trip;
     },
     [refreshSyncMeta, syncOutbox],
+  );
+
+  const updateTrip = useCallback(
+    async (id, patch) => {
+      const current = state.trips.find((trip) => trip.id === id);
+      if (!current) return null;
+      const trip = {
+        ...current,
+        ...patch,
+        id,
+        version: Number(current.version ?? 1) + 1,
+        syncStatus: "pending",
+        updatedAt: new Date().toISOString(),
+      };
+      await saveEntityAndQueue(
+        "trips",
+        trip,
+        "update",
+        Number(current.version ?? 1),
+      );
+      dispatch({ type: "trip/upserted", payload: trip });
+      dispatch({ type: "sync/end", payload: await refreshSyncMeta() });
+      syncOutbox();
+      return trip;
+    },
+    [refreshSyncMeta, state.trips, syncOutbox],
+  );
+
+  const deleteTrip = useCallback(
+    async (id) => {
+      const current = state.trips.find((trip) => trip.id === id);
+      if (!current) return;
+
+      const attachedRecords = state.records.filter(
+        (record) => !record.deleted && record.tripId === id,
+      );
+      for (const record of attachedRecords) {
+        const nextRecord = {
+          ...record,
+          tripId: null,
+          order: 0,
+          version: record.version + 1,
+          syncStatus: "pending",
+          updatedAt: new Date().toISOString(),
+        };
+        await saveEntityAndQueue(
+          "records",
+          nextRecord,
+          "update",
+          record.version,
+        );
+        dispatch({ type: "record/upserted", payload: nextRecord });
+      }
+
+      const trip = {
+        ...current,
+        deleted: true,
+        version: Number(current.version ?? 1) + 1,
+        syncStatus: "pending",
+        updatedAt: new Date().toISOString(),
+      };
+      await saveEntityAndQueue(
+        "trips",
+        trip,
+        "delete",
+        Number(current.version ?? 1),
+      );
+      dispatch({ type: "trip/upserted", payload: trip });
+      dispatch({ type: "sync/end", payload: await refreshSyncMeta() });
+      syncOutbox();
+    },
+    [refreshSyncMeta, state.records, state.trips, syncOutbox],
   );
 
   const moveRecord = useCallback(
@@ -428,6 +502,10 @@ function TravelProvider({ children }) {
     () => state.records.filter((record) => !record.deleted),
     [state.records],
   );
+  const activeTrips = useMemo(
+    () => state.trips.filter((trip) => !trip.deleted),
+    [state.trips],
+  );
   const selectedRecord = state.records.find(
     (record) => record.id === state.selectedRecordId,
   );
@@ -437,11 +515,14 @@ function TravelProvider({ children }) {
       value={{
         ...state,
         records: activeRecords,
+        trips: activeTrips,
         selectedRecord,
         createRecord,
         updateRecord,
         deleteRecord,
         createTrip,
+        updateTrip,
+        deleteTrip,
         moveRecord,
         loadViewport,
         resolveConflict,

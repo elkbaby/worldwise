@@ -6,11 +6,13 @@ json-server.
 
 ## What it supports
 
-- Record a country, region, city, attraction or address from a map click.
-- Search a place by name and focus the map at point or district precision.
+- Record the smallest available city or district from a normal map click.
+- Search a place by name and keep exact attraction/address precision.
 - View the same records by country or by a specific trip.
 - Plan multi-day trips and drag saved footprints or search results into a day.
 - Reorder stops within a day or move them across days.
+- Edit or delete trips, and edit, unassign or delete individual place records.
+- Add travel notes and record stay time directly in days.
 - Draw trip routes and calculate countries, active days, stay time and distance.
 - Switch between marker clusters and a footprint-density layer.
 - Store records, trips, outbox operations and conflicts in IndexedDB.
@@ -38,8 +40,9 @@ Spatial records use GeoJSON geometry. Flat `lat` and `lng` index fields are kept
 alongside GeoJSON so json-server can serve bounding-box queries.
 
 The public Nominatim endpoint is only called after an explicit search or map
-click. Results are cached in IndexedDB; client-side autocomplete is intentionally
-not used.
+click. Normal map clicks use administrative precision, while an exact POI is
+kept only when it came from a search result. Results are cached in IndexedDB;
+client-side autocomplete is intentionally not used.
 
 ## Run locally
 

@@ -112,6 +112,20 @@
   color: var(--color-dark--1);
 }
 
+.layerHint {
+  position: absolute;
+  z-index: 998;
+  top: 13.8rem;
+  right: 2rem;
+  max-width: 24rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 5px;
+  background: rgba(36, 42, 46, 0.88);
+  color: var(--color-light--2);
+  font-size: 1rem;
+  text-align: right;
+}
+
 .metrics {
   position: absolute;
   z-index: 999;

@@ -5,6 +5,7 @@ import { useGeolocation } from "../hooks/useGeolocation";
 import {
   buildRouteFeatures,
   filterRecords,
+  matchesSearchCandidate,
   pointGeometry,
 } from "../utils/travel";
 import Button from "./Button";
@@ -29,6 +30,7 @@ function Map() {
     getPosition,
   } = useGeolocation();
   const [focusTarget, setFocusTarget] = useState(null);
+  const [activeSearchResult, setActiveSearchResult] = useState(null);
   const [viewport, setViewport] = useState(null);
   const [metrics, setMetrics] = useState({
     initializationMs: null,
@@ -59,7 +61,35 @@ function Map() {
   const layer = searchParams.get("layer") ?? "markers";
 
   function handleMapClick(position) {
-    navigate(`/app/form?lat=${position.lat}&lng=${position.lng}`);
+    if (matchesSearchCandidate(activeSearchResult, position)) {
+      const [lng, lat] = activeSearchResult.geometry.coordinates;
+      const parameters = new URLSearchParams({
+        source: "search",
+        lat: String(lat),
+        lng: String(lng),
+        name: activeSearchResult.name,
+        country: activeSearchResult.country,
+        countryCode: activeSearchResult.countryCode,
+        region: activeSearchResult.region,
+        city: activeSearchResult.city,
+        level: activeSearchResult.locationLevel,
+      });
+      if (tripMatch?.params.tripId)
+        parameters.set("trip", tripMatch.params.tripId);
+      navigate(`/app/form?${parameters}`);
+      return;
+    }
+
+    setActiveSearchResult(null);
+    setFocusTarget(null);
+    navigate(
+      `/app/form?source=map&lat=${position.lat}&lng=${position.lng}`,
+    );
+  }
+
+  function handleSearchFocus(candidate) {
+    setFocusTarget(candidate);
+    setActiveSearchResult(candidate);
   }
 
   function handleViewportChange(nextViewport) {
@@ -113,7 +143,7 @@ function Map() {
     <div className={styles.mapContainer}>
       <MapSearch
         viewport={viewport}
-        onFocus={setFocusTarget}
+        onFocus={handleSearchFocus}
         tripId={tripMatch?.params.tripId}
       />
 
@@ -121,16 +151,26 @@ function Map() {
         <button
           className={layer === "markers" ? styles.activeLayer : ""}
           onClick={() => handleLayerChange("markers")}
+          title="Show saved places as markers and clusters"
+          aria-pressed={layer === "markers"}
         >
           Places
         </button>
         <button
           className={layer === "heat" ? styles.activeLayer : ""}
           onClick={() => handleLayerChange("heat")}
+          title="Show where saved footprints overlap most"
+          aria-pressed={layer === "heat"}
         >
           Density
         </button>
       </div>
+
+      {layer === "heat" && (
+        <p className={styles.layerHint}>
+          Footprint density · darker overlap means more saved places
+        </p>
+      )}
 
       <LeafletMap
         records={visibleRecords}

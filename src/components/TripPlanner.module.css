@@ -37,6 +37,93 @@
   text-transform: uppercase;
 }
 
+.tripControls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.tripControls button,
+.tripForm button {
+  padding: 0.55rem 0.8rem;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.tripForm {
+  display: grid;
+  gap: 1rem;
+  padding: 1.2rem;
+  margin-top: 1rem;
+  border-radius: 7px;
+  background: var(--color-dark--2);
+}
+
+.tripForm > label,
+.tripForm > div:not(.tripFormActions) label {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--color-light--1);
+  font-size: 1.05rem;
+}
+
+.tripForm > div:not(.tripFormActions) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.8rem;
+}
+
+.tripForm input,
+.tripForm select,
+.tripForm textarea {
+  width: 100%;
+  padding: 0.65rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--color-light--3);
+  font: inherit;
+}
+
+.tripForm textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.tripForm > p {
+  color: var(--color-brand--1);
+  font-size: 1.05rem;
+}
+
+.tripFormActions {
+  display: flex;
+  justify-content: space-between;
+}
+
+.tripFormActions button:first-child {
+  border-color: var(--color-brand--2);
+  background: var(--color-brand--2);
+  color: var(--color-dark--1);
+}
+
+.tripFormActions button:last-child {
+  color: #ff7b7b;
+}
+
+.tripNotes {
+  padding: 0.9rem;
+  margin-top: 1rem;
+  border-left: 3px solid var(--color-brand--1);
+  background: var(--color-dark--2);
+  color: var(--color-light--1);
+  font-size: 1.1rem;
+}
+
 .stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -126,7 +213,7 @@
 
 .stop {
   display: grid;
-  grid-template-columns: auto auto 1fr auto;
+  grid-template-columns: auto auto 1fr;
   align-items: center;
   gap: 0.8rem;
   width: 100%;
@@ -145,8 +232,7 @@
   display: grid;
 }
 
-.stop small,
-.stop em {
+.stop small {
   color: var(--color-light--1);
   font-size: 1rem;
 }

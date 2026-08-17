@@ -41,6 +41,7 @@ function MapSearch({ viewport, onFocus, tripId }) {
   function openForm(candidate) {
     const payload = candidatePayload(candidate);
     const parameters = new URLSearchParams({
+      source: "search",
       lat: String(payload.lat),
       lng: String(payload.lng),
       name: payload.name,

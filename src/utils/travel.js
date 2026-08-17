@@ -47,11 +47,15 @@ export function normalizeRecord(record) {
     tripId: record.tripId ?? null,
     day: record.day ?? (record.date ? String(record.date).slice(0, 10) : null),
     visitedAt: record.visitedAt ?? record.date ?? new Date().toISOString(),
-    durationMinutes: Number(record.durationMinutes ?? 0),
+    stayDays: Number(
+      record.stayDays ??
+        (record.durationMinutes != null
+          ? Math.round((Number(record.durationMinutes) / (24 * 60)) * 2) / 2
+          : 0),
+    ),
     notes: record.notes ?? "",
     emoji: record.emoji ?? countryCodeToEmoji(record.countryCode),
     order: Number(record.order ?? 0),
-    status: record.status ?? "visited",
     syncStatus: record.syncStatus ?? "synced",
     deleted: Boolean(record.deleted),
     version: Number(record.version ?? 1),
@@ -83,6 +87,20 @@ export function distanceInKm(from, to) {
       Math.cos(endLatitude) *
       Math.sin(longitudeDelta / 2) ** 2;
   return radius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+export function matchesSearchCandidate(candidate, position, maxDistanceKm = 0.3) {
+  if (candidate?.locationLevel !== "poi" || !candidate.geometry || !position)
+    return false;
+  const coordinates = candidate.geometry.coordinates;
+  if (candidate.geometry.type !== "Point" || coordinates.length < 2)
+    return false;
+  return (
+    distanceInKm(
+      { lat: Number(coordinates[1]), lng: Number(coordinates[0]) },
+      { lat: Number(position.lat), lng: Number(position.lng) },
+    ) <= maxDistanceKm
+  );
 }
 
 export function buildRouteFeatures(records) {
@@ -141,8 +159,8 @@ export function getTripStats(records) {
       (total, route) => total + route.properties.distanceKm,
       0,
     ),
-    durationMinutes: activeRecords.reduce(
-      (total, record) => total + Number(record.durationMinutes || 0),
+    stayDays: activeRecords.reduce(
+      (total, record) => total + Number(record.stayDays || 0),
       0,
     ),
   };

@@ -45,3 +45,26 @@
   font-size: 1.6rem;
   color: var(--color-brand--1);
 }
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+}
+
+.actions a,
+.actions button {
+  padding: 0.7rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.actions button {
+  color: #ff7b7b;
+}

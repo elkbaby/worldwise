@@ -4,9 +4,12 @@ import {
   distanceInKm,
   getCountrySummaries,
   getTripStats,
+  matchesSearchCandidate,
+  normalizeRecord,
   pointGeometry,
   reorderRecords,
 } from "./travel.js";
+import { normalizeAdministrativeResult } from "../services/geocoding.js";
 
 const records = [
   {
@@ -20,7 +23,7 @@ const records = [
     lat: 48.8566,
     lng: 2.3522,
     geometry: pointGeometry(2.3522, 48.8566),
-    durationMinutes: 60,
+    stayDays: 1,
   },
   {
     id: "b",
@@ -33,7 +36,7 @@ const records = [
     lat: 50.8503,
     lng: 4.3517,
     geometry: pointGeometry(4.3517, 50.8503),
-    durationMinutes: 90,
+    stayDays: 2,
   },
 ];
 
@@ -48,8 +51,53 @@ test("aggregates the same records by country and by trip", () => {
   assert.equal(countries.length, 2);
   assert.equal(stats.countries, 2);
   assert.equal(stats.places, 2);
-  assert.equal(stats.durationMinutes, 150);
+  assert.equal(stats.stayDays, 3);
   assert.ok(stats.distanceKm > 250 && stats.distanceKm < 280);
+});
+
+test("uses an exact POI only when a map click remains near a search result", () => {
+  const candidate = {
+    locationLevel: "poi",
+    geometry: pointGeometry(114.3422, 30.5413),
+  };
+  assert.equal(
+    matchesSearchCandidate(candidate, { lat: 30.5414, lng: 114.3423 }),
+    true,
+  );
+  assert.equal(
+    matchesSearchCandidate(candidate, { lat: 30.56, lng: 114.36 }),
+    false,
+  );
+});
+
+test("normalizes a manual map click to the smallest city or district", () => {
+  const place = normalizeAdministrativeResult({
+    place_id: 1,
+    lat: "30.5413",
+    lon: "114.3422",
+    display_name: "武昌区, 武汉市, 湖北省, 中国",
+    address: {
+      city_district: "武昌区",
+      city: "武汉市",
+      state: "湖北省",
+      country: "中国",
+      country_code: "cn",
+    },
+  });
+  assert.equal(place.name, "武昌区");
+  assert.equal(place.city, "武汉市");
+  assert.equal(place.locationLevel, "region");
+});
+
+test("migrates legacy stay minutes to days", () => {
+  const record = normalizeRecord({
+    id: "legacy",
+    lat: 1,
+    lng: 2,
+    durationMinutes: 2880,
+  });
+  assert.equal(record.stayDays, 2);
+  assert.equal("status" in record, false);
 });
 
 test("moves a record across itinerary days", () => {
